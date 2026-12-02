@@ -46,10 +46,12 @@ def validate_for_marketplace(
     price = product.get("price") or 0
     if price <= 0:
         return False, "قیمت محصول معتبر نیست"
-        
+
     stock = product.get("stock")
     if stock is None or stock < 0:
         return False, "موجودی محصول معتبر نیست"
+    if stock == 0:
+        return False, "موجودی محصول صفر است و امکان انتشار در مارکت‌پلیس وجود ندارد"
 
     description = (product.get("description") or "").strip()
     if len(description) < 10:

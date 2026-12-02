@@ -13,11 +13,10 @@ def test_marketplace_validation_rules():
     assert is_valid is True
     assert error is None
 
-  # موجودی صفر باید معتبر باشد (محصول ناموجود)
     zero_stock = {**valid_product, "stock": 0}
     is_valid, error = validate_for_marketplace(zero_stock)
-    assert is_valid is True
-    assert error is None
+    assert is_valid is False
+    assert error is not None
     
     # قانون خطا: موجودی منفی
     negative_stock = {**valid_product, "stock": -1}
