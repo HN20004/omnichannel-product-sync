@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Channel, Product
+from app.models import Channel, ChannelPublication, Product
 
 # دیتابیس تستی ایزوله
 engine_test = create_engine(
@@ -29,10 +29,12 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest.fixture(autouse=True)
-def setup_db():
+def setup_database():
     Base.metadata.create_all(bind=engine_test)
+    app.dependency_overrides[get_db] = override_get_db
     yield
     Base.metadata.drop_all(bind=engine_test)
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
