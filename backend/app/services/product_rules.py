@@ -90,3 +90,12 @@ def prepare_messenger_post(product: Dict[str, Any]) -> str:
 
     return "\n".join(lines)
 
+
+def format_messenger_post(title: str, price: int, description: str = "") -> str:
+    """قالب‌بندی استاندارد متن پست برای پیام‌رسان‌ها (بله، تلگرام و غیره)."""
+    clean_title = (title or "").strip()
+    clean_desc = (description or "").strip()
+    lines = [clean_title, f"قیمت: {price:,} ریال"]
+    if clean_desc:
+        lines.append(clean_desc)
+    return "\n".join(lines)

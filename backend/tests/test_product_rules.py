@@ -36,3 +36,4 @@ def test_messenger_post_formatting():
     assert "ساعت هوشمند" in post
     assert "1,200,000" in post
     assert "#دیجیتال" in post
+
