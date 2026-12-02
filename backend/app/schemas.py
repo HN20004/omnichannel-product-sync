@@ -87,3 +87,8 @@ class PublishLogResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class PublishRequest(BaseModel):
+    channel_ids: list[NonEmptyStr] = Field(..., min_length=1)
+
+

@@ -29,7 +29,7 @@ def publish_product_to_channels(
     """
     product = db.query(Product).filter(Product.id == product_id).first()
     if product is None:
-        return []
+        raise ValueError("PRODUCT_NOT_FOUND")
 
     results: List[ChannelPublication] = []
 
