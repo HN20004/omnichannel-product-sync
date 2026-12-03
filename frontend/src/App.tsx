@@ -1,123 +1,158 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+  import './App.css'
+  import { useState, useEffect, useCallback } from 'react';
+  import type { Product, ProductUpdateInput } from '@/types';
+  import { getProducts, retrySync, publishAllChannels, updateProduct } from '@/api/products';
+  import { ProductTable } from '@/features/products/components/ProductTable';
+  import { EditProductModal } from '@/features/products/components/EditProductModal';
+  import { CsvUploader } from '@/features/products/components/CsvUploader';
 
-function App() {
-  const [count, setCount] = useState(0)
+  export default function App() {
+    const [products, setProducts] = useState<Product[]>([]);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [error, setError] = useState<string | null>(null);
+    const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+    const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <div className="text-red-400 bg-blue-500">سلام داداش خوبم</div>
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    const fetchProducts = useCallback(async () => {
+      try {
+        setError(null);
+        const data = await getProducts();
+        setProducts(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'خطا در دریافت لیست محصولات');
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+
+    useEffect(() => {
+      let ignore = false;
+      getProducts()
+        .then((data) => {
+          if (!ignore) {
+            setProducts(data);
+            setError(null);
+          }
+        })
+        .catch((err) => {
+          if (!ignore) {
+            setError(err instanceof Error ? err.message : 'خطا در دریافت لیست محصولات');
+          }
+        })
+        .finally(() => {
+          if (!ignore) {
+            setLoading(false);
+          }
+        });
+
+      return () => {
+        ignore = true;
+      };
+    }, []);
+
+    const handlePublish = async (productId: number) => {
+      setActionLoadingId(productId);
+      try {
+        // انتشار همزمان در همه کانال‌ها (اسکیما بک‌اند: channel_ids)
+        await publishAllChannels(productId);
+        await fetchProducts();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'خطا در انتشار محصول در کانال‌ها');
+      } finally {
+        setActionLoadingId(null);
+      }
+    };
+
+    const handleRetry = async (productId: number, channel: 'marketplace' | 'messenger') => {
+      setActionLoadingId(productId);
+      try {
+        // تلاش مجدد = انتشار مجدد کانال موردنظر
+        await retrySync(productId, channel);
+        await fetchProducts();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'خطا در همگام‌سازی مجدد');
+      } finally {
+        setActionLoadingId(null);
+      }
+    };
+
+    const handleEditSubmit = async (productId: number, data: ProductUpdateInput) => {
+      setActionLoadingId(productId);
+      try {
+        await updateProduct(productId, data);
+        await fetchProducts();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'خطا در بروزرسانی محصول');
+      } finally {
+        setActionLoadingId(null);
+      }
+    };
+
+    const handleEditSuccess = () => {
+      setEditingProduct(null);
+    };
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          
+          {/* نوار بالایی و اکشن‌ها */}
+          <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                داشبورد همگام‌سازی چندکاناله (Omnichannel Sync)
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                مدیریت لحظه‌ای محصولات، موجودی و وضعیت سینک کانال‌های فروش
+              </p>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <CsvUploader onUploadSuccess={fetchProducts} />
+            </div>
+          </header>
+
+          {/* مدیریت خطا */}
+          {error && (
+            <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex justify-between items-center">
+              <span>{error}</span>
+              <button 
+                onClick={fetchProducts} 
+                className="underline font-semibold hover:text-red-800"
+              >
+                تلاش مجدد
+              </button>
+            </div>
+          )}
+
+          {/* محتوای اصلی: جدول محصولات */}
+          <main className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="p-12 text-center text-slate-500 font-medium">
+                در حال بارگذاری اطلاعات محصولات...
+              </div>
+            ) : (
+              <ProductTable
+                products={products}
+                onEdit={(prod) => setEditingProduct(prod)}
+                onPublish={handlePublish}
+                onRetryChannel={handleRetry}
+                actionLoadingId={actionLoadingId}
+              />
+            )}
+          </main>
+
+          {/* مودال ویرایش */}
+          {editingProduct && (
+            <EditProductModal
+              key={editingProduct.id}
+              product={editingProduct}
+              isOpen={Boolean(editingProduct)}
+              onClose={() => setEditingProduct(null)}
+              onSubmit={handleEditSubmit}
+              onSuccess={handleEditSuccess}
+            />
+          )}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
-}
-
-export default App
+      </div>
+    );
+  }

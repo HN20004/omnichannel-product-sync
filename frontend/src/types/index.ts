@@ -1,8 +1,10 @@
+export type ChannelStatus = 'pending' | 'synced' | 'failed' | 'out_of_sync';
+
 export interface ChannelPublication {
   id: number;
   product_id: number;
   channel: 'marketplace' | 'messenger';
-  status: 'pending' | 'synced' | 'failed' | 'out_of_sync';
+  status: ChannelStatus;
   external_id?: string | null;
   error_message?: string | null;
   synced_at?: string | null;

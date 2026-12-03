@@ -11,15 +11,25 @@ export const updateProduct = async (id: number, data: ProductUpdateInput): Promi
   return response.data;
 };
 
-export const publishAllChannels = async (productId: number) => {
-  const response = await apiClient.post(`/api/publish/${productId}`);
+export const publishAllChannels = async (
+  productId: number,
+  channelIds: ('marketplace' | 'messenger')[] = ['marketplace', 'messenger']
+) => {
+  const response = await apiClient.post(`/api/products/${productId}/publish`, {
+    channel_ids: channelIds,
+  });
   return response.data;
 };
 
-export const retryChannel = async (productId: number, channel: 'marketplace' | 'messenger') => {
-  const response = await apiClient.post(`/api/publish/${productId}/retry/${channel}`);
+export async function retrySync(
+  productId: number,
+  channel: 'marketplace' | 'messenger'
+) {
+  const response = await apiClient.post(`/api/products/${productId}/publish`, {
+    channel_ids: [channel],
+  });
   return response.data;
-};
+}
 
 export const importCsv = async (file: File) => {
   const formData = new FormData();
