@@ -1,5 +1,10 @@
 import { apiClient } from './client';
-import type { Product, ProductUpdateInput } from '@/types/index';
+import type { Channel, Product, ProductUpdateInput } from '@/types/index';
+
+export const getChannels = async (): Promise<Channel[]> => {
+  const response = await apiClient.get<Channel[]>('/api/channels');
+  return response.data;
+};
 
 export const getProducts = async (): Promise<Product[]> => {
   const response = await apiClient.get<Product[]>('/api/products/');
@@ -11,22 +16,20 @@ export const updateProduct = async (id: number, data: ProductUpdateInput): Promi
   return response.data;
 };
 
-export const publishAllChannels = async (
-  productId: number,
-  channelIds: ('marketplace' | 'messenger')[] = ['marketplace', 'messenger']
-) => {
+export const publishAllChannels = async (productId: number, channelIds: string[] = []) => {
+  if (channelIds.length === 0) {
+    throw new Error('هیچ کانالی برای انتشار انتخاب نشده است.');
+  }
   const response = await apiClient.post(`/api/products/${productId}/publish`, {
     channel_ids: channelIds,
   });
   return response.data;
 };
 
-export async function retrySync(
-  productId: number,
-  channel: 'marketplace' | 'messenger'
-) {
+// بک-Andréे نقطه@endpoint مخصوص retry ندارد، بنابراین تلاش مجدد یک کانال = انتشار مجدد آن کانال.
+export async function retrySync(productId: number, channelId: string) {
   const response = await apiClient.post(`/api/products/${productId}/publish`, {
-    channel_ids: [channel],
+    channel_ids: [channelId],
   });
   return response.data;
 }

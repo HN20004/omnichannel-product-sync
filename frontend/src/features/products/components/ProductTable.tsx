@@ -1,27 +1,28 @@
 import React from 'react';
 import { Send, Edit3 } from 'lucide-react';
-import type { Product, ChannelStatus } from '@/types';
+import type { Channel, ChannelStatus, Product } from '@/types';
 import { ChannelBadge } from '../../../components/ChannelBadge';
 
 interface ProductTableProps {
   products: Product[];
+  channels: Channel[];
   onEdit: (product: Product) => void;
   onPublish: (productId: number) => void;
-  onRetryChannel: (productId: number, channel: 'marketplace' | 'messenger') => void;
+  onRetryChannel: (productId: number, channelId: string) => void;
   actionLoadingId: number | null;
-  onRetry?: (productId: number, channelName: string) => void | Promise<void>;
 }
 
 const getChannelStatus = (
   product: Product,
-  channel: 'marketplace' | 'messenger'
+  channelId: string
 ): ChannelStatus => {
-  const pub = product.publications?.find((p) => p.channel === channel);
+  const pub = product.publications?.find((p) => p.channel_id === channelId);
   return pub ? pub.status : 'pending';
 };
 
 export const ProductTable: React.FC<ProductTableProps> = ({
   products,
+  channels,
   onEdit,
   onPublish,
   onRetryChannel,
@@ -34,6 +35,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
       </div>
     );
   }
+
+  const marketplaceChannel = channels.find((c) => c.channel_type === 'marketplace');
+  const messengerChannel = channels.find((c) => c.channel_type === 'messenger');
 
   return (
     <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
@@ -51,8 +55,12 @@ export const ProductTable: React.FC<ProductTableProps> = ({
         <tbody className="divide-y divide-slate-100">
           {products.map((product) => {
             const isLoading = actionLoadingId === product.id;
-            const marketplaceStatus = getChannelStatus(product, 'marketplace');
-            const messengerStatus = getChannelStatus(product, 'messenger');
+            const marketplaceStatus = marketplaceChannel
+              ? getChannelStatus(product, marketplaceChannel.id)
+              : 'pending';
+            const messengerStatus = messengerChannel
+              ? getChannelStatus(product, messengerChannel.id)
+              : 'pending';
 
             return (
               <tr key={product.id} className="hover:bg-slate-50/70 transition-colors">
@@ -64,18 +72,22 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                 <td className="py-3.5 px-4 font-mono text-slate-700">{product.stock}</td>
                 <td className="py-3.5 px-4">
                   <div className="flex flex-wrap gap-2">
-                    <ChannelBadge
-                      channelName="مارکت‌پلیس"
-                      status={marketplaceStatus}
-                      onRetry={() => onRetryChannel(product.id, 'marketplace')}
-                      isRetrying={isLoading}
-                    />
-                    <ChannelBadge
-                      channelName="پیام‌رسان"
-                      status={messengerStatus}
-                      onRetry={() => onRetryChannel(product.id, 'messenger')}
-                      isRetrying={isLoading}
-                    />
+                    {marketplaceChannel && (
+                      <ChannelBadge
+                        channelName={marketplaceChannel.name}
+                        status={marketplaceStatus}
+                        onRetry={() => onRetryChannel(product.id, marketplaceChannel.id)}
+                        isRetrying={isLoading}
+                      />
+                    )}
+                    {messengerChannel && (
+                      <ChannelBadge
+                        channelName={messengerChannel.name}
+                        status={messengerStatus}
+                        onRetry={() => onRetryChannel(product.id, messengerChannel.id)}
+                        isRetrying={isLoading}
+                      />
+                    )}
                   </div>
                 </td>
                 <td className="py-3.5 px-4">
