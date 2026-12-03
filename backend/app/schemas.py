@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from typing import Annotated, Optional
+from typing import Annotated, List, Optional
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
@@ -37,6 +37,7 @@ class ProductResponse(ProductBase):
     stock: int
     created_at: datetime
     updated_at: datetime
+    publications: Optional[List[ChannelPublicationResponse]] = None
 
 
 class ChannelBase(BaseModel):

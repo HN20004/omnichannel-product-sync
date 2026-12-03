@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import ChannelPublication, Product
@@ -36,8 +36,12 @@ def create_product(
 
 @router.get("/", response_model=List[ProductResponse])
 def list_products(db: Session = Depends(get_db)):
-    """دریافت لیست همه محصولات."""
-    return db.query(Product).all()
+    """دریافت لیست همه محصولات (با وضعیت‌های انتشار)."""
+    return (
+        db.query(Product)
+        .options(selectinload(Product.publications))
+        .all()
+    )
 
 
 @router.get("/{product_id}", response_model=ProductResponse)
