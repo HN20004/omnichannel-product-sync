@@ -9,6 +9,7 @@ import json
 from app.models import Channel, ChannelPublication, Product, PublishLog
 from app.services.product_rules import (
     calculate_marketplace_price,
+    format_marketplace_listing,
     format_messenger_post,
     validate_for_marketplace,
 )
@@ -95,13 +96,22 @@ def publish_product_to_channels(
 
         # تولید پیش‌نمایش در صورت موفقیت
         if status == "synced":
-            if channel.channel_type in ("telegram", "bale"):
-                rendered_preview = format_messenger_post(
-                    product.title or "", synced_price, desc
+            if channel.channel_type == "marketplace":
+                rendered_preview = format_marketplace_listing(
+                    title=product.title or "",
+                    price=synced_price,
+                    description=desc,
+                    stock=product.stock,
+                    category=product.category,
                 )
             else:
-                stock_label = f" (موجودی: {product.stock})" if product.stock > 0 else " (ناموجود)"
-                rendered_preview = f"[{channel.name}] {product.title} - {synced_price:,} ریال{stock_label}"
+                rendered_preview = format_messenger_post(
+                    title=product.title or "",
+                    price=synced_price,
+                    description=desc,
+                    stock=product.stock,
+                    category=product.category,
+                )
 
         if pub is None:
             pub = ChannelPublication(
@@ -113,16 +123,16 @@ def publish_product_to_channels(
 
         now_utc = datetime.now(timezone.utc)
         pub.status = status
-    if status == "synced":
-        pub.synced_price = synced_price
-        pub.synced_stock = product.stock
-        pub.rendered_preview = rendered_preview
-        pub.synced_at = now_utc
+        if status == "synced":
+            pub.synced_price = synced_price
+            pub.synced_stock = product.stock
+            pub.rendered_preview = rendered_preview
+            pub.synced_at = now_utc
         pub.last_error_code = error_code
         pub.last_error_message = error_message
         pub.updated_at = now_utc
 
-        # ثبت تاریخچه تلاش در PublishLog
+        # ثبت تاریخچه تلاش در PublishLog (داخل حلقه for)
         payload = {
             "title": product.title,
             "raw_price": product.price,
@@ -143,6 +153,7 @@ def publish_product_to_channels(
 
     db.commit()
     return results
+
 
 
 def sync_product_to_channel(db, product_id: int, channel_id: str) -> ChannelPublication:
@@ -210,13 +221,22 @@ def sync_product_to_channel(db, product_id: int, channel_id: str) -> ChannelPubl
         error_message = f"حداقل طول توضیحات برای این کانال {channel.min_description_length} کاراکتر است."
 
     if status == "synced":
-        if channel.channel_type in ("telegram", "bale"):
-            rendered_preview = format_messenger_post(
-                product.title or "", synced_price, desc
+        if channel.channel_type == "marketplace":
+            rendered_preview = format_marketplace_listing(
+                title=product.title or "",
+                price=synced_price,
+                description=desc,
+                stock=product.stock,
+                category=product.category,
             )
         else:
-            stock_label = f" (موجودی: {product.stock})" if product.stock > 0 else " (ناموجود)"
-            rendered_preview = f"[{channel.name}] {product.title} - {synced_price:,} ریال{stock_label}"
+            rendered_preview = format_messenger_post(
+                title=product.title or "",
+                price=synced_price,
+                description=desc,
+                stock=product.stock,
+                category=product.category,
+            )
 
     now_utc = datetime.now(timezone.utc)
     pub.status = status
