@@ -11,6 +11,7 @@ import {
 import { ProductTable } from '@/features/products/components/ProductTable';
 import { EditProductModal } from '@/features/products/components/EditProductModal';
 import { CsvUploader } from '@/features/products/components/CsvUploader';
+import { Toaster, toast } from 'sonner';
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -71,7 +72,7 @@ export default function App() {
 
   const handlePublish = async (productId: number) => {
     if (activeChannelIds.length === 0) {
-      alert('هیچ کانال فعال برای انتشار یافت نشد.');
+      toast.error('هیچ کانال فعال برای انتشار یافت نشد.');
       return;
     }
     setActionLoadingId(productId);
@@ -79,7 +80,7 @@ export default function App() {
       // انتشار همزمان در همه کانال‌ها (اسکیما بک‌اند: channel_ids)
       await publishAllChannels(productId, activeChannelIds);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'خطا در انتشار محصول در کانال‌ها');
+      toast.error(err instanceof Error ? err.message : 'خطا در انتشار محصول در کانال‌ها');
     } finally {
       setActionLoadingId(null);
       await fetchProducts();
@@ -95,7 +96,7 @@ export default function App() {
       // تلاش مجدد = انتشار مجدد کانال موردنظر با شناسه واقعی
       await retrySync(productId, channelId);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'خطا در همگام‌سازی مجدد');
+      toast.error(err instanceof Error ? err.message : 'خطا در همگام‌سازی مجدد')
     } finally {
       setActionLoadingId(null);
       await fetchProducts()
@@ -108,7 +109,7 @@ export default function App() {
       await updateProduct(productId, data);
       await fetchProducts();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'خطا در بروزرسانی محصول');
+      toast.error(err instanceof Error ? err.message : 'خطا در بروزرسانی محصول')
     } finally {
       setActionLoadingId(null);
     }
@@ -186,6 +187,8 @@ export default function App() {
           />
         )}
       </div>
+   <Toaster position="top-center" richColors dir="rtl" />
+
     </div>
   );
 }
