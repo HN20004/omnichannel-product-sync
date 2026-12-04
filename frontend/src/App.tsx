@@ -4,7 +4,7 @@ import type { Channel, Product, ProductUpdateInput } from '@/types';
 import {
   getChannels,
   getProducts,
-  retrySync,
+  syncProduct,
   publishAllChannels,
   updateProduct,
 } from '@/api/products';
@@ -87,16 +87,16 @@ export default function App() {
     }
   };
 
-  const handleRetry = async (
+  const handleSync = async (
     productId: number,
     channelId: string
   ) => {
     setActionLoadingId(productId);
     try {
-      // تلاش مجدد = انتشار مجدد کانال موردنظر با شناسه واقعی
-      await retrySync(productId, channelId);
+      // همگام‌سازی = به‌روزرسانی محصول در کانال بدون دوباره publish کردن
+      await syncProduct(productId, channelId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'خطا در همگام‌سازی مجدد')
+      toast.error(err instanceof Error ? err.message : 'خطا در همگام‌سازی محصول')
     } finally {
       setActionLoadingId(null);
       await fetchProducts()
@@ -169,7 +169,7 @@ export default function App() {
               channels={channels}
               onEdit={(prod) => setEditingProduct(prod)}
               onPublish={handlePublish}
-              onRetryChannel={handleRetry}
+              onSyncChannel={handleSync}
               actionLoadingId={actionLoadingId}
             />
           )}

@@ -26,11 +26,19 @@ export const publishAllChannels = async (productId: number, channelIds: string[]
   return response.data;
 };
 
-// بک-Andréे نقطه@endpoint مخصوص retry ندارد، بنابراین تلاش مجدد یک کانال = انتشار مجدد آن کانال.
+// تلاش مجدد یک کانال = انتشار مجدد آن کانال (فقط برای publication‌های failed/pending)
 export async function retrySync(productId: number, channelId: string) {
   const response = await apiClient.post(`/api/products/${productId}/publish`, {
     channel_ids: [channelId],
   });
+  return response.data;
+}
+
+// همگام‌سازی (sync) یک publication موجود در یک کانال – جدا از publish
+export async function syncProduct(productId: number, channelId: string) {
+  const response = await apiClient.post(
+    `/api/products/${productId}/sync/${channelId}`
+  );
   return response.data;
 }
 

@@ -8,7 +8,7 @@ interface ProductTableProps {
   channels: Channel[];
   onEdit: (product: Product) => void;
   onPublish: (productId: number) => void;
-  onRetryChannel: (productId: number, channelId: string) => void;
+  onSyncChannel: (productId: number, channelId: string) => void;
   actionLoadingId: number | null;
 }
 
@@ -25,7 +25,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   channels,
   onEdit,
   onPublish,
-  onRetryChannel,
+  onSyncChannel,
   actionLoadingId,
 }) => {
   if (products.length === 0) {
@@ -62,6 +62,9 @@ export const ProductTable: React.FC<ProductTableProps> = ({
               ? getChannelStatus(product, messengerChannel.id)
               : 'pending';
 
+            const allSynced =
+              marketplaceStatus === 'synced' && messengerStatus === 'synced';
+
             return (
               <tr key={product.id} className="hover:bg-slate-50/70 transition-colors">
                 <td className="py-3.5 px-4 font-mono text-slate-500">{product.id}</td>
@@ -76,7 +79,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                       <ChannelBadge
                         channelName={marketplaceChannel.name}
                         status={marketplaceStatus}
-                        onRetry={() => onRetryChannel(product.id, marketplaceChannel.id)}
+                        onSync={() => onSyncChannel(product.id, marketplaceChannel.id)}
                         isRetrying={isLoading}
                       />
                     )}
@@ -84,7 +87,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                       <ChannelBadge
                         channelName={messengerChannel.name}
                         status={messengerStatus}
-                        onRetry={() => onRetryChannel(product.id, messengerChannel.id)}
+                        onSync={() => onSyncChannel(product.id, messengerChannel.id)}
                         isRetrying={isLoading}
                       />
                     )}
@@ -95,7 +98,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onPublish(product.id)}
-                      disabled={isLoading}
+                      disabled={isLoading || allSynced}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 transition-colors"
                     >
   <Send className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />

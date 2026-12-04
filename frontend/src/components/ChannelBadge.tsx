@@ -6,6 +6,7 @@ interface ChannelBadgeProps {
   channelName: string;
   status: ChannelStatus;
   onRetry?: () => void;
+  onSync?: () => void;
   isRetrying?: boolean;
 }
 
@@ -13,6 +14,7 @@ export const ChannelBadge: React.FC<ChannelBadgeProps> = ({
   channelName,
   status,
   onRetry,
+  onSync,
   isRetrying = false,
 }) => {
   if (status === 'synced') {
@@ -52,12 +54,12 @@ export const ChannelBadge: React.FC<ChannelBadgeProps> = ({
       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
         <AlertTriangle className="w-3.5 h-3.5" />
         {channelName}: نیازمند همگام‌سازی
-        {onRetry && (
+        {onSync && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onRetry();
+              onSync();
             }}
             disabled={isRetrying}
             className="mr-1 p-0.5 hover:bg-amber-100 rounded transition-colors disabled:opacity-50"
