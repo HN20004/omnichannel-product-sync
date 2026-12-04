@@ -1,24 +1,41 @@
-import React from 'react';
-import { Send, Edit3 } from 'lucide-react';
-import type { Channel, ChannelStatus, Product } from '@/types';
-import { ChannelBadge } from '../../../components/ChannelBadge';
+import React from 'react'
+import { Send, Edit3 } from 'lucide-react'
+import type {
+  Channel,
+  ChannelStatus,
+  ChannelPublication,
+  Product,
+} from '@/types'
+import { ChannelBadge } from '../../../components/ChannelBadge'
 
 interface ProductTableProps {
-  products: Product[];
-  channels: Channel[];
-  onEdit: (product: Product) => void;
-  onPublish: (productId: number) => void;
-  onSyncChannel: (productId: number, channelId: string) => void;
-  actionLoadingId: number | null;
+  products: Product[]
+  channels: Channel[]
+  onEdit: (product: Product) => void
+  onPublish: (productId: number) => void
+  onSyncChannel: (productId: number, channelId: string) => void
+  onPreviewChannel: (
+    publication: ChannelPublication,
+    channelName: string
+  ) => void
+  onRetryChannel: (
+    product: Product,
+    channelName: string,
+    channelId: string
+  ) => void
+  actionLoadingId: number | null
+  syncingId: string | null
+  retryingId: string | null
 }
 
 const getChannelStatus = (
   product: Product,
   channelId: string
 ): ChannelStatus => {
-  const pub = product.publications?.find((p) => p.channel_id === channelId);
-  return pub ? pub.status : 'pending';
-};
+  const pub = product.publications?.find((p) => p.channel_id === channelId)
+  return pub ? pub.status : 'pending'
+}
+
 
 export const ProductTable: React.FC<ProductTableProps> = ({
   products,
@@ -26,100 +43,200 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   onEdit,
   onPublish,
   onSyncChannel,
+  onPreviewChannel,
+  onRetryChannel,
   actionLoadingId,
+  syncingId,
+  retryingId,
 }) => {
   if (products.length === 0) {
     return (
-      <div className="text-center py-12 bg-white rounded-xl border border-dashed border-slate-300">
-        <p className="text-slate-500 font-medium">هیچ محصولی یافت نشد. فایل CSV خود را بارگذاری کنید.</p>
+      <div className="text-center py-12 bg-white rounded-2xl border border-dashed border-slate-200">
+        <p className="text-slate-500 font-medium">
+          هیچ محصولی یافت نشد. فایل CSV خود را بارگذاری کنید.
+        </p>
       </div>
-    );
+    )
   }
 
-  const marketplaceChannel = channels.find((c) => c.channel_type === 'marketplace');
-  const messengerChannel = channels.find((c) => c.channel_type === 'messenger');
+  const marketplaceChannel = channels.find(
+    (c) => c.channel_type === 'marketplace'
+  )
+  const messengerChannel = channels.find((c) => c.channel_type === 'messenger')
 
   return (
-    <div className="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
-      <table className="w-full text-right text-sm">
-        <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-          <tr>
-            <th className="py-3.5 px-4">شناسه</th>
-            <th className="py-3.5 px-4">عنوان محصول</th>
-            <th className="py-3.5 px-4">قیمت (تومان)</th>
-            <th className="py-3.5 px-4">موجودی</th>
-            <th className="py-3.5 px-4">وضعیت کانال‌ها</th>
-            <th className="py-3.5 px-4 text-center">عملیات</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {products.map((product) => {
-            const isLoading = actionLoadingId === product.id;
-            const marketplaceStatus = marketplaceChannel
-              ? getChannelStatus(product, marketplaceChannel.id)
-              : 'pending';
-            const messengerStatus = messengerChannel
-              ? getChannelStatus(product, messengerChannel.id)
-              : 'pending';
+    <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">      <table className="w-full border-collapse" style={{ direction: 'rtl' }}>
+      <thead className="text-slate-700 text-xs uppercase">
+        <tr>
+          <th className="w-16 py-3 px-4 text-center text-slate-400 font-mono text-xs uppercase">
+            شناسه
+          </th>
+          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+            عنوان محصول
+          </th>
+          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+            قیمت (تومان)
+          </th>
+          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+            موجودی
+          </th>
+          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+            وضعیت کانال‌ها
+          </th>
+          <th className="w-32 py-3 px-4 text-left font-semibold text-slate-600 text-xs uppercase">
+            عملیات
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100">
+        {products.map((product) => {
+          const isLoading = actionLoadingId === product.id
+          const marketplacePublication = product.publications?.find(
+            (p) => p.channel_id === marketplaceChannel?.id
+          )
 
-            const allSynced =
-              marketplaceStatus === 'synced' && messengerStatus === 'synced';
+          const messengerPublication = product.publications?.find(
+            (p) => p.channel_id === messengerChannel?.id
+          )
+          const marketplaceStatus = marketplaceChannel
+            ? getChannelStatus(product, marketplaceChannel.id)
+            : 'pending'
+          const messengerStatus = messengerChannel
+            ? getChannelStatus(product, messengerChannel.id)
+            : 'pending'
 
-            return (
-              <tr key={product.id} className="hover:bg-slate-50/70 transition-colors">
-                <td className="py-3.5 px-4 font-mono text-slate-500">{product.id}</td>
-                <td className="py-3.5 px-4 font-medium text-slate-900">{product.title}</td>
-                <td className="py-3.5 px-4 font-mono text-slate-700">
+
+
+          const allSynced =
+            marketplaceStatus === 'synced' && messengerStatus === 'synced'
+
+          const isSyncingMarketplace =
+            syncingId === `${product.id}-${marketplaceChannel?.id}`
+          const isSyncingMessenger =
+            syncingId === `${product.id}-${messengerChannel?.id}`
+          const isRetryingMarketplace =
+            retryingId === `${product.id}-${marketplaceChannel?.id}`
+          const isRetryingMessenger =
+            retryingId === `${product.id}-${messengerChannel?.id}`
+
+          return (
+            <tr
+              key={product.id}
+              className="group hover:bg-slate-50/80 transition-colors"              >
+              <td className="w-16 py-3 px-4 text-center text-slate-400 font-mono text-xs">
+                {product.id}
+              </td>
+              <td className="py-3 px-5">
+                <div className="flex items-center gap-3">
+                  {/* Product thumbnail */}
+                  <div>
+                    <p className="font-semibold text-sm text-slate-800">
+                      {product.title}
+                    </p>
+                    {/* SKU or secondary information */}
+                  </div>
+                </div>
+              </td>                <td className="py-4 px-5 text-right">
+                <span className="font-semibold text-slate-800 tabular-nums">
                   {product.price.toLocaleString('fa-IR')}
-                </td>
-                <td className="py-3.5 px-4 font-mono text-slate-700">{product.stock}</td>
-                <td className="py-3.5 px-4">
-                  <div className="flex flex-wrap gap-2">
-                    {marketplaceChannel && (
-                      <ChannelBadge
-                        channelName={marketplaceChannel.name}
-                        status={marketplaceStatus}
-                        onSync={() => onSyncChannel(product.id, marketplaceChannel.id)}
-                        isRetrying={isLoading}
-                      />
-                    )}
-                    {messengerChannel && (
-                      <ChannelBadge
-                        channelName={messengerChannel.name}
-                        status={messengerStatus}
-                        onSync={() => onSyncChannel(product.id, messengerChannel.id)}
-                        isRetrying={isLoading}
-                      />
-                    )}
-                  </div>
-                </td>
-                <td className="py-3.5 px-4">
-                  <div className="flex items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onPublish(product.id)}
-                      disabled={isLoading || allSynced}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 disabled:opacity-50 transition-colors"
-                    >
-  <Send className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-  {isLoading ? 'در حال ارسال...' : 'انتشار همزمان'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onEdit(product)}
-                      disabled={isLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 disabled:opacity-50 transition-colors"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      ویرایش
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                </span>
+                <span className="text-xs text-slate-400 mr-1">
+                  ریال
+                </span>
+              </td>
+              <td className="py-3 px-4 text-right font-semibold text-slate-600 text-sm">
+                {product.stock}
+              </td>
+              <td className="py-3 px-4 text-right">
+                <div className="flex flex-wrap gap-1.5 justify-end">
+                  {marketplaceChannel && (
+                    <ChannelBadge
+                      channelName={marketplaceChannel.name}
+                      channelType={marketplaceChannel.channel_type}
+                      status={marketplaceStatus}
+                      onPreview={() => {
+                        if (marketplacePublication) {
+                          onPreviewChannel(
+                            marketplacePublication,
+                            marketplaceChannel.name
+                          )
+                        }
+                      }} onRetry={() =>
+                        onRetryChannel(
+                          product,
+                          marketplaceChannel.name,
+                          marketplaceChannel.id
+                        )
+                      }
+                      onSync={() =>
+                        onSyncChannel(product.id, marketplaceChannel.id)
+                      }
+                      isRetrying={isRetryingMarketplace}
+                      isSyncing={isSyncingMarketplace}
+                    />
+                  )}
+                  {messengerChannel && (
+                    <ChannelBadge
+                      channelName={messengerChannel.name}
+                      channelType={messengerChannel.channel_type}
+                      status={messengerStatus}
+                      onPreview={() => {
+                        if (messengerPublication) {
+                          onPreviewChannel(
+                            messengerPublication,
+                            messengerChannel.name
+                          )
+                        }
+                      }} onRetry={() =>
+                        onRetryChannel(
+                          product,
+                          messengerChannel.name,
+                          messengerChannel.id
+                        )
+                      }
+                      onSync={() =>
+                        onSyncChannel(product.id, messengerChannel.id)
+                      }
+                      isRetrying={isRetryingMessenger}
+                      isSyncing={isSyncingMessenger}
+                    />
+                  )}
+                </div>
+              </td>
+              <td className="py-3 px-4 text-left">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onPublish(product.id)}
+                    disabled={isLoading || allSynced}
+                    className="inline-flex items-center gap-2 px-3 py-2
+  text-xs font-semibold text-white bg-indigo-600
+  hover:bg-indigo-700 rounded-lg transition-colors"
+                  >
+                    <Send
+                      className={`w-3.5 h-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''
+                        }`}
+                    />
+                    {isLoading ? 'ارسال...' : 'انتشار همزمان'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(product)}
+                    disabled={isLoading}
+                    className="inline-flex items-center justify-center
+  p-2 text-slate-500 hover:text-slate-800
+  hover:bg-slate-100 rounded-lg transition-colors"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                    ویرایش
+                  </button>
+                </div>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
     </div>
-  );
-};
+  )
+}
