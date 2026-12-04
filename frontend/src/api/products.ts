@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import type { Channel, Product, ProductUpdateInput } from '@/types/index';
+import type { Channel, Product, ProductCreateInput, ProductUpdateInput } from '@/types/index';
 
 export const getChannels = async (): Promise<Channel[]> => {
   const response = await apiClient.get<Channel[]>('/api/channels');
@@ -22,16 +22,18 @@ export const publishAllChannels = async (productId: number, channelIds: string[]
   }
   const response = await apiClient.post(`/api/products/${productId}/publish`, {
     channel_ids: channelIds,
-  });
-  return response.data;
+  }); return response.data;
+};
+export const publishAllUnpublished = async () => {
+  const res = await apiClient.post('/api/products/publish-all-unpublished');
+  return res?.data;
 };
 
 // تلاش مجدد یک کانال = انتشار مجدد آن کانال (فقط برای publication‌های failed/pending)
 export async function retrySync(productId: number, channelId: string) {
   const response = await apiClient.post(`/api/products/${productId}/publish`, {
     channel_ids: [channelId],
-  });
-  return response.data;
+  }); return response.data;
 }
 
 // همگام‌سازی (sync) یک publication موجود در یک کانال – جدا از publish
@@ -50,3 +52,10 @@ export const importCsv = async (file: File) => {
   });
   return response.data;
 };
+
+export const createProduct = async (
+  data: ProductCreateInput
+) => {
+  const response = await apiClient.post('/api/products/', data)
+  return response.data
+}
