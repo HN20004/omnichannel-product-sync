@@ -7,9 +7,8 @@ from sqlalchemy.orm import Session
 from app.database import Base, engine, get_db, SessionLocal
 from app.models import Channel
 from app.schemas import ChannelResponse
-from app.routers import publish, products
 from contextlib import asynccontextmanager
-
+from app.routers import publish, products, channels
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _seed_channels()
@@ -32,7 +31,7 @@ app.add_middleware(
 
 app.include_router(publish.router)
 app.include_router(products.router)
-
+app.include_router(channels.router)
 
 # Канаل‌های پیش‌فرض (Mock) را در دیتابیس بساز اگر هنوز وجود ندارند
 def _seed_channels() -> None:
