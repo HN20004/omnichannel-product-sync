@@ -28,6 +28,7 @@ def calculate_marketplace_price(base_price: int, markup_percent: float = 0.0) ->
 
 def validate_for_marketplace(
     product: Dict[str, Any],
+    is_update: bool = False,
 ) -> Tuple[bool, Optional[str]]:
     """محصول را قبل از ثبت در مارکت‌پلیس اعتبارسنجی می‌کند.
 
@@ -50,8 +51,8 @@ def validate_for_marketplace(
     stock = product.get("stock")
     if stock is None or stock < 0:
         return False, "موجودی محصول معتبر نیست"
-    if stock == 0:
-        return False, "موجودی محصول صفر است و امکان انتشار در مارکت‌پلیس وجود ندارد"
+    if stock == 0 and not is_update:
+        return False, "موجودی محصول صفر است و امکان انتشار اولیه در مارکت‌پلیس وجود ندارد"
 
     description = (product.get("description") or "").strip()
     if len(description) < 10:

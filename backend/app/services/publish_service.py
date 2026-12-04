@@ -54,6 +54,20 @@ def publish_product_to_channels(
         desc = (product.description or "").strip()
         rendered_preview: Optional[str] = None
 
+        pub = (
+            db.query(ChannelPublication)
+            .filter_by(product_id=product.id, channel_id=channel.id)
+            .first()
+        )
+        is_already_published = pub is not None and pub.synced_at is not None
+
+        # اگر قبلاً در این کانال منتشر شده، دوباره publish نکن – فقط رکورد را برگردان
+        if is_already_published:
+            results.append(pub)
+            continue
+
+        is_update = is_already_published  # False برای انتشار اولیه
+
         # اعتبارسنجی طول توضیحات بر اساس تنظیمات کانال
         if channel.min_description_length and len(desc) < channel.min_description_length:
             status = "failed"
@@ -68,7 +82,9 @@ def publish_product_to_channels(
                 "stock": product.stock,
                 "description": desc,
             }
-            is_valid, validation_error = validate_for_marketplace(product_dict)
+            is_valid, validation_error = validate_for_marketplace(
+                product_dict, is_update=is_update
+            )
             if not is_valid:
                 status = "failed"
                 if product.stock <= 0:
@@ -84,13 +100,8 @@ def publish_product_to_channels(
                     product.title or "", synced_price, desc
                 )
             else:
-                rendered_preview = f"[{channel.name}] {product.title} - {synced_price:,} ریال"
-
-        pub = (
-            db.query(ChannelPublication)
-            .filter_by(product_id=product.id, channel_id=channel.id)
-            .first()
-        )
+                stock_label = f" (موجودی: {product.stock})" if product.stock > 0 else " (ناموجود)"
+                rendered_preview = f"[{channel.name}] {product.title} - {synced_price:,} ریال{stock_label}"
 
         if pub is None:
             pub = ChannelPublication(
@@ -99,12 +110,14 @@ def publish_product_to_channels(
             )
             db.add(pub)
 
+
         now_utc = datetime.now(timezone.utc)
         pub.status = status
-        pub.synced_price = synced_price if status == "synced" else None
-        pub.synced_stock = product.stock if status == "synced" else None
+    if status == "synced":
+        pub.synced_price = synced_price
+        pub.synced_stock = product.stock
         pub.rendered_preview = rendered_preview
-        pub.synced_at = now_utc if status == "synced" else None
+        pub.synced_at = now_utc
         pub.last_error_code = error_code
         pub.last_error_message = error_message
         pub.updated_at = now_utc
@@ -130,3 +143,109 @@ def publish_product_to_channels(
 
     db.commit()
     return results
+
+
+def sync_product_to_channel(db, product_id: int, channel_id: str) -> ChannelPublication:
+    """همگام‌سازی (sync) یک publication موجود در یک کانال.
+
+    این تابع فقط برای publication‌هایی که قبلاً منتشر شده‌اند
+    (synced_at پر است) القا می‌شود و is_update=True ارسال می‌کند
+    تا در مارکت‌پلیس stock=0 در زمان sync مجاز باشد.
+
+    Args:
+        db: نشست SQLAlchemy.
+        product_id: شناسه محصول.
+        channel_id: شناسه کانال مقصد.
+
+    Returns:
+        اشیای ChannelPublication به‌روز شده.
+
+    Raises:
+        ValueError: اگر محصول، کانال یا publication پیدا نشود.
+    """
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if product is None:
+        raise ValueError("PRODUCT_NOT_FOUND")
+
+    channel = db.query(Channel).filter(Channel.id == channel_id).first()
+    if channel is None:
+        raise ValueError("CHANNEL_NOT_FOUND")
+
+    pub = (
+        db.query(ChannelPublication)
+        .filter_by(product_id=product.id, channel_id=channel.id)
+        .first()
+    )
+    if pub is None or pub.synced_at is None:
+        raise ValueError("NOT_PUBLISHED_YET")
+
+    synced_price = calculate_marketplace_price(product.price, channel.markup_percent)
+
+    status: str = "synced"
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None
+    desc = (product.description or "").strip()
+    rendered_preview: Optional[str] = None
+
+    # اعتبارسنجی مارکت‌پلیس با is_update=True (اجازه stock=0 هنگام همگام‌سازی)
+    if channel.channel_type == "marketplace":
+        product_dict = {
+            "title": product.title or "",
+            "price": product.price,
+            "stock": product.stock,
+            "description": desc,
+        }
+        is_valid, validation_error = validate_for_marketplace(
+            product_dict, is_update=True
+        )
+        if not is_valid:
+            status = "failed"
+            error_code = "SYNC_VALIDATION_FAILED"
+            error_message = validation_error or "اعتبارسنجی همگام‌سازی شکست خورد"
+
+    # اعتبارسنجی طول توضیحات (همان قوانین کانال)
+    if channel.min_description_length and len(desc) < channel.min_description_length:
+        status = "failed"
+        error_code = "DESCRIPTION_TOO_SHORT"
+        error_message = f"حداقل طول توضیحات برای این کانال {channel.min_description_length} کاراکتر است."
+
+    if status == "synced":
+        if channel.channel_type in ("telegram", "bale"):
+            rendered_preview = format_messenger_post(
+                product.title or "", synced_price, desc
+            )
+        else:
+            stock_label = f" (موجودی: {product.stock})" if product.stock > 0 else " (ناموجود)"
+            rendered_preview = f"[{channel.name}] {product.title} - {synced_price:,} ریال{stock_label}"
+
+    now_utc = datetime.now(timezone.utc)
+    pub.status = status
+    if status == "synced":
+        pub.synced_price = synced_price
+        pub.synced_stock = product.stock
+        pub.rendered_preview = rendered_preview
+        pub.synced_at = now_utc
+    pub.last_error_code = error_code
+    pub.last_error_message = error_message
+    pub.updated_at = now_utc
+
+    payload = {
+        "title": product.title,
+        "raw_price": product.price,
+        "synced_price": synced_price,
+        "stock": product.stock,
+        "markup_percent": channel.markup_percent,
+        "action": "sync",
+    }
+    log_entry = PublishLog(
+        product_id=product.id,
+        channel_id=channel.id,
+        attempt_status="success" if status == "synced" else "failed",
+        error_message=error_message,
+        payload_snapshot=json.dumps(payload, ensure_ascii=False),
+    )
+    db.add(log_entry)
+
+    db.commit()
+    db.refresh(pub)
+    return pub
