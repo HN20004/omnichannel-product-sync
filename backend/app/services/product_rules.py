@@ -14,11 +14,11 @@ def calculate_marketplace_price(base_price: int, markup_percent: float = 0.0) ->
     """قیمت نهایی فروش در مارکت‌پلیس را با در نظر گرفتن درصد مارکاپ محاسبه می‌کند.
 
     Args:
-        base_price: قیمت پایه محصول (تومان).
+        base_price: قیمت پایه محصول (ریال).
         markup_percent: درصد افزایش قیمت (مثلاً ۱۰ به معنای ۱۰٪).
 
     Returns:
-        قیمت نهایی به صورت عدد صحیح (تومان).
+        قیمت نهایی به صورت عدد صحیح (ریال).
     """
     if base_price < 0:
         raise ValueError("قیمت پایه نمی‌تواند منفی باشد")
@@ -83,7 +83,7 @@ def prepare_messenger_post(product: Dict[str, Any]) -> str:
 
     lines = [
         f"عنوان: {title}",
-        f"قیمت: {price_formatted} تومان",
+        f"قیمت: {price_formatted} ریال",
         f"موجودی: {stock} ({stock_status})",
     ]
     if category_clean:
@@ -92,11 +92,52 @@ def prepare_messenger_post(product: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def format_messenger_post(title: str, price: int, description: str = "") -> str:
-    """قالب‌بندی استاندارد متن پست برای پیام‌رسان‌ها (بله، تلگرام و غیره)."""
+def format_messenger_post(
+    title: str,
+    price: int,
+    description: str = "",
+    stock: int = 0,
+    category: Optional[str] = None,
+) -> str:
+    """قالب‌بندی پست پیام‌رسان با ساختار تعاملی و هشتگ."""
     clean_title = (title or "").strip()
     clean_desc = (description or "").strip()
-    lines = [clean_title, f"قیمت: {price:,} ریال"]
+    stock_text = f"{stock} عدد باقی مانده" if stock > 0 else "تموم کردیم"
+
+    sections = [clean_title]
     if clean_desc:
-        lines.append(clean_desc)
+        sections.append(clean_desc)
+
+    meta_lines = [
+        f"قیمت : {price:,} ریال",
+        stock_text,
+    ]
+    if category and category.strip():
+        hashtag = category.strip().replace(" ", "_").replace("‌", "_")
+        meta_lines.append(f"#{hashtag}")
+
+    sections.append("\n".join(meta_lines))
+    return "\n\n".join(sections)
+
+
+def format_marketplace_listing(
+    title: str,
+    price: int,
+    description: str = "",
+    stock: int = 0,
+    category: Optional[str] = None,
+) -> str:
+    """قالب‌بندی رسمی محصول برای مارکت‌پلیس (بدون هشتگ و با ادبیات رسمی)."""
+    clean_title = (title or "").strip()
+    clean_desc = (description or "").strip()
+    stock_text = f"موجودی انبار: {stock} عدد" if stock > 0 else "وضعیت موجودی: ناموجود"
+
+    lines = [f"عنوان کالا: {clean_title}"]
+    if category and category.strip():
+        lines.append(f"دسته‌بندی: {category.strip()}")
+    if clean_desc:
+        lines.extend(["", "مشخصات و توضیحات:", clean_desc, ""])
+
+    lines.append(f"قیمت فروش: {price:,} ریال")
+    lines.append(stock_text)
     return "\n".join(lines)
