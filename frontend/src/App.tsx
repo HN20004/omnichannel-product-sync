@@ -1,6 +1,6 @@
 import './App.css'
 import { useState, useEffect } from 'react'
-import type { Channel, Product, ProductUpdateInput } from '@/types'
+import type { Channel, Product, ProductUpdateInput, ChannelPublication } from '@/types'
 import {
   getChannels,
   getProducts,
@@ -33,6 +33,8 @@ export default function App() {
   const [errorProduct, setErrorProduct] = useState<{ product: Product; channelName: string; channelId: string; errorMessage: string | null } | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [isPublishingAll, setIsPublishingAll] = useState(false);
+const [previewProduct, setPreviewProduct] = useState<Product | null>(null)
 
   const activeChannelIds = channels.filter((c) => c.is_active).map((c) => c.id);
 
@@ -44,6 +46,7 @@ export default function App() {
     try {
       const data = await getProducts();
       setProducts(data);
+      setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطا در دریافت لیست محصولات');
     } finally {
@@ -90,11 +93,15 @@ export default function App() {
     }
     setActionLoadingId(productId);
     try {
-      // انتشار همزمان در همه کانال‌ها (اسکیما بک‌اند: channel_ids)
       await publishAllChannels(productId, activeChannelIds)
       toast.success('محصول با موفقیت در همه کانال‌ها منتشر شد.')
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'خطا در انتشار محصول در کانال‌ها')
+    } catch (err: any) {
+      if (err.response?.status === 422) {
+        const detail = err.response.data.detail
+        toast.error(detail?.message || 'انتشار در حداقل یک کانال ناموفق بود')
+      } else {
+        toast.error(err instanceof Error ? err.message : 'خطا در انتشار محصول در کانال‌ها')
+      }
     } finally {
       setActionLoadingId(null);
       await fetchProducts();
@@ -135,14 +142,18 @@ export default function App() {
   const [selectedChannelName, setSelectedChannelName] = useState('')
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
-  const handlePreviewChannel = (
-    publication: ChannelPublication,
-    channelName: string
-  ) => {
-    setSelectedPublication(publication)
-    setSelectedChannelName(channelName)
-    setIsPreviewOpen(true)
-  }
+const handlePreviewChannel = (
+  publication: ChannelPublication,
+  channelName: string
+) => {
+  const product =
+    products.find((p) => p.publications?.some((pub) => pub === publication)) ??
+    null
+  setPreviewProduct(product)
+  setSelectedPublication(publication)
+  setSelectedChannelName(channelName)
+  setIsPreviewOpen(true)
+}
   const handleRetryChannel = async (
     product: Product,
     channelName: string,
@@ -152,19 +163,32 @@ export default function App() {
     setRetryingId(key)
     setErrorProduct(null)
     try {
-      await publishAllChannels(product.id, [channelId])
-      toast.success('تلاش مجدد با موفقیت انجام شد.')
-    } catch (err) {
-      setErrorProduct({
-        product,
-        channelName,
-        channelId,
-        errorMessage: extractErrorMessage(
-          err,
-          'خطا در تلاش مجدد برای انتشار محصول'
-        ),
-      })
-    } finally {
+await publishAllChannels(product.id, [channelId])
+toast.success('تلاش مجدد با موفقیت انجام شد.')
+await fetchProducts()
+} catch (err: any) {
+  const data = await getProducts()
+  setProducts(data)
+  const updated = data.find((p) => p.id === product.id)
+  const pub = updated?.publications?.find((p) => p.channel_id === channelId)
+
+  const message =
+    err.response?.status === 422
+      ? err.response.data.detail?.message ||
+        err.response.data.detail?.result?.last_error_message ||
+        'انتشار در این کانال ناموفق بود'
+      : extractErrorMessage(err, 'خطا در تلاش مجدد برای انتشار محصول')
+
+  toast.error(message)
+
+  if (updated && pub) {
+    setPreviewProduct(updated)
+    setSelectedPublication(pub)
+    setSelectedChannelName(channelName)
+    setIsPreviewOpen(true)
+  }
+}
+finally {
       setRetryingId(null)
     }
   }
@@ -180,14 +204,24 @@ export default function App() {
     try {
       await syncProduct(productId, channelId)
       toast.success('همگام‌سازی با موفقیت انجام شد.')
-    } catch (err) {
+    } catch (err: any) {
       if (product) {
-        setErrorProduct({
-          product,
-          channelName,
-          channelId,
-          errorMessage: extractErrorMessage(err, 'خطا در همگام‌سازی محصول'),
-        })
+        if (err.response?.status === 422) {
+          const detail = err.response.data.detail
+          setErrorProduct({
+            product,
+            channelName,
+            channelId,
+            errorMessage: detail?.message || 'همگام‌سازی ناموفق بود',
+          })
+        } else {
+          setErrorProduct({
+            product,
+            channelName,
+            channelId,
+            errorMessage: extractErrorMessage(err, 'خطا در همگام‌سازی محصول'),
+          })
+        }
       }
     } finally {
       setSyncingId(null)
@@ -212,6 +246,34 @@ export default function App() {
     setErrorProduct(null);
     await fetchProducts();
   };
+
+
+  const handlePublishAllUnpublished = async () => {
+    setIsPublishingAll(true);
+    try {
+      const res = await publishAllUnpublished();
+
+      if (res.failed_count > 0) {
+        toast.error(`${res.failed_count} محصول در حداقل یک کانال با خطا مواجه شد`);
+      } else {
+        toast.success(`${res.published_count} محصول منتشر شد`);
+      }
+
+      // رفرش جدول بعد از اتمام عملیات (مهم‌ترین تغییر)
+      await fetchProducts();
+    } catch (err: any) {
+      if (err.response?.status === 422) {
+        const detail = err.response.data.detail;
+        toast.error(detail?.message || 'انتشار در برخی کانال‌ها ناموفق بود');
+      } else {
+        toast.error('خطای سرور');
+      }
+    } finally {
+      setIsPublishingAll(false);
+      toast.info('جدول به‌روزرسانی شد', { duration: 2000 });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 p-4 sm:p-6 font-vazirmatn">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -235,19 +297,13 @@ export default function App() {
 
           <div className="flex items-center gap-3">
             <button
-  onClick={async () => {
-    try {
-      const res = await publishAllUnpublished();
-      toast.success(`${res.published_count} محصول منتشر شد`);
-      await fetchProducts();
-    } catch {
-      toast.error('خطا در انتشار گروهی');
-    }
-  }}
-  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
->
-  انتشار همه محصولات منتشر نشده
-</button>
+              onClick={handlePublishAllUnpublished}
+              disabled={isPublishingAll}
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isPublishingAll ? 'در حال انتشار...' : 'انتشار همه محصولات منتشر نشده'}
+            </button>
+
 
             <button
               onClick={() => setIsChannelModalOpen(true)}
@@ -307,7 +363,7 @@ export default function App() {
               channels={channels}
               onEdit={(prod) => setEditingProduct(prod)}
               onPublish={handlePublish}
-              onSyncChannel={handleSyncChannel}
+              onSyncChannel={handleSync}
               onPreviewChannel={handlePreviewChannel}
               onRetryChannel={handleRetryChannel}
               actionLoadingId={actionLoadingId}
@@ -332,15 +388,39 @@ export default function App() {
         )}
       </div>
 
-   {isPreviewOpen && (
-        <PreviewModal
-          publication={selectedPublication}
-          channelName={selectedChannelName}
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-          
-        />
-      )}
+      {isPreviewOpen && selectedPublication && (
+  <PreviewModal
+    publication={selectedPublication}
+    channelName={selectedChannelName}
+    isOpen={isPreviewOpen}
+    onClose={() => {
+      setIsPreviewOpen(false)
+      setPreviewProduct(null)
+    }}
+    onEdit={
+      previewProduct
+        ? () => {
+            setIsPreviewOpen(false)
+            setEditingProduct(previewProduct)
+          }
+        : undefined
+    }
+    onRetry={
+      previewProduct
+        ? () =>
+            handleRetryChannel(
+              previewProduct,
+              selectedChannelName,
+              selectedPublication.channel_id
+            )
+        : undefined
+    }
+    isRetrying={
+      retryingId === `${previewProduct?.id}-${selectedPublication.channel_id}`
+    }
+  />
+)}
+
 
       {errorProduct && (
         <ErrorModal

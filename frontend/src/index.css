@@ -1,1 +1,40 @@
 @import "tailwindcss";
+
+@import url("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap");
+
+:root {
+  --brand-orange: #F95721;
+  --brand-orange-500: #f97316;
+  --brand-orange-600: #ea580c;
+}
+
+@theme {
+  --font-vazirmatn: "Vazirmatn", sans-serif;
+  --font-sans: "Vazirmatn", sans-serif;
+
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+}
+
+body {
+  font-family: "Vazirmatn", sans-serif;
+  font-feature-settings: "ss01";
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] {
+  direction: rtl;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Ensure scrollbar and layout respect RTL */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}

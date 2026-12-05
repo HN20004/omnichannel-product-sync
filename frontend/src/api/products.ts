@@ -38,6 +38,7 @@ export async function retrySync(productId: number, channelId: string) {
 
 // همگام‌سازی (sync) یک publication موجود در یک کانال – جدا از publish
 export async function syncProduct(productId: number, channelId: string) {
+  
   const response = await apiClient.post(
     `/api/products/${productId}/sync/${channelId}`
   );

@@ -63,6 +63,8 @@ export const ProductTable: React.FC<ProductTableProps> = ({
     (c) => c.channel_type === 'marketplace'
   )
   const messengerChannel = channels.find((c) => c.channel_type === 'messenger')
+const hasMarketplace = !!marketplaceChannel
+const hasMessenger = !!messengerChannel
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">      <table className="w-full border-collapse" style={{ direction: 'rtl' }}>

@@ -1,13 +1,26 @@
 export type ChannelStatus = 'pending' | 'synced' | 'failed' | 'out_of_sync';
 
+// export interface ChannelPublication {
+//   id: number;
+//   product_id: number;
+//   channel_id: string;
+//   status: ChannelStatus;
+//   external_id?: string | null;
+//   error_message?: string | null;
+//   synced_at?: string | null;
+// }
 export interface ChannelPublication {
-  id: number;
-  product_id: number;
-  channel_id: string;
-  status: ChannelStatus;
-  external_id?: string | null;
-  error_message?: string | null;
-  synced_at?: string | null;
+  id: number
+  product_id: number
+  channel_id: string
+  status: ChannelStatus
+  synced_price: number | null
+  synced_stock: number | null
+  synced_at: string | null
+  last_error_code: string | null
+  last_error_message: string | null
+  rendered_preview: string | null
+  updated_at: string
 }
 
 export interface Product {
@@ -44,4 +57,17 @@ export interface Channel {
   markup_percent: number;
   min_description_length: number;
   is_active: boolean;
+}
+
+export interface CreateProductInput {
+  title: string
+  price: number
+  stock: number
+  category?: string
+  description?: string
+}
+
+export const createProduct = async (data: CreateProductInput) => {
+  const response = await apiClient.post('/products/', data)
+  return response.data
 }

@@ -101,8 +101,8 @@ def publish_product(
     response_model=ChannelPublicationResponse,
 )
 def sync_product(
-    product_id: int,
-    channel_id: int,
+    product_id: str,
+    channel_id: str,
     db: Session = Depends(get_db),
 ):
     """همگام‌سازی (sync) یک محصول در یک کانال خاص.

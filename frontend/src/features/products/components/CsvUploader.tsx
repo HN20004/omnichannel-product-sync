@@ -30,7 +30,6 @@ const invalidFiles = files.filter((file) => {
       type: 'error',
       message: `فقط فایل CSV مجاز است. فایل‌های نامعتبر: ${invalidFiles.map((f) => f.name).join('، ')}`,
     })
-    e.target.value = ''
     return
   }
 

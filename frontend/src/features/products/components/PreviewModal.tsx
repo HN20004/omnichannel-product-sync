@@ -1,5 +1,5 @@
 import React from 'react'
-import { CheckCircle2, AlertCircle } from 'lucide-react'
+import { CheckCircle2, AlertCircle,RotateCw, Edit3 } from 'lucide-react'
 import type { ChannelPublication } from '@/types'
 import { Modal } from '../../../components/ui/Modal'
 
@@ -8,13 +8,20 @@ interface PreviewModalProps {
   channelName: string
   isOpen: boolean
   onClose: () => void
+  onEdit?: () => void 
+    onRetry?: () => void
+  isRetrying?: boolean
+     
 }
 
 export const PreviewModal: React.FC<PreviewModalProps> = ({
   publication,
   channelName,
   isOpen,
-  onClose
+  onClose,
+  onEdit,
+  onRetry,
+  isRetrying,
 }) => {
   return (
     <Modal
@@ -72,6 +79,31 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
         کد خطا: {publication.last_error_code}
       </p>
     )}
+
+<div className="flex items-center justify-end gap-2 mt-4">
+  {onRetry && (
+    <button
+      type="button"
+      onClick={onRetry}
+      disabled={isRetrying}
+      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50"
+    >
+      <RotateCw className={`w-4 h-4 ${isRetrying ? 'animate-spin' : ''}`} />
+      {isRetrying ? 'در حال تلاش مجدد...' : 'تلاش مجدد'}
+    </button>
+  )}
+  {onEdit && (
+    <button
+      type="button"
+      onClick={onEdit}
+      disabled={isRetrying}
+      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-700 bg-white border border-rose-200 rounded-xl hover:bg-rose-100 disabled:opacity-50"
+    >
+      <Edit3 className="w-4 h-4" />
+      ویرایش محصول
+    </button>
+  )}
+</div>
   </div>
 ) : null}
 {publication?.rendered_preview && (
