@@ -73,19 +73,19 @@ const hasMessenger = !!messengerChannel
           <th className="w-16 py-3 px-4 text-center text-slate-400 font-mono text-xs uppercase">
             شناسه
           </th>
-          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+          <th className="py-3 px-5 text-right font-bold text-slate-700 text-xs uppercase">
             عنوان محصول
           </th>
           <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
-            قیمت (تومان)
+            قیمت (ریال)
           </th>
           <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
             موجودی
           </th>
-          <th className="py-3 px-4 text-right font-bold text-slate-700 text-xs uppercase">
+          <th className="py-3 px-12 text-center pe-0 font-bold text-slate-700 text-xs uppercase">
             وضعیت کانال‌ها
           </th>
-          <th className="w-32 py-3 px-4 text-left font-semibold text-slate-600 text-xs uppercase">
+          <th className="w-32 py-3 px-4 text-center font-semibold text-slate-600 text-xs uppercase">
             عملیات
           </th>
         </tr>
@@ -139,7 +139,7 @@ const hasMessenger = !!messengerChannel
                   </div>
                 </div>
               </td>                <td className="py-4 px-5 text-right">
-                <span className="font-semibold text-slate-800 tabular-nums">
+                <span className="font-bold text-slate-800 tabular-nums text-sm">
                   {product.price.toLocaleString('fa-IR')}
                 </span>
                 <span className="text-xs text-slate-400 mr-1">
@@ -205,16 +205,17 @@ const hasMessenger = !!messengerChannel
                   )}
                 </div>
               </td>
-              <td className="py-3 px-4 text-left">
-                <div className="flex items-center gap-1.5">
-                  <button
+              <td className="py-3 px-4 ">
+<div className="flex flex-col items-stretch gap-2 min-w-[120px]">                  <button
                     type="button"
                     onClick={() => onPublish(product.id)}
                     disabled={isLoading || allSynced}
-                    className="inline-flex items-center gap-2 px-3 py-2
-  text-xs font-semibold text-white bg-indigo-600
-  hover:bg-indigo-700 rounded-lg transition-colors"
-                  >
+className="inline-flex items-center justify-center gap-2
+w-full px-3 py-2.5 text-xs font-bold cursor-pointer
+text-white bg-green-600 hover:bg-green-700
+disabled:bg-slate-300 disabled:cursor-not-allowed
+rounded-lg shadow-sm shadow-indigo-200/50
+transition-all duration-200"                  >
                     <Send
                       className={`w-3.5 h-3.5 shrink-0 ${isLoading ? 'animate-spin' : ''
                         }`}
@@ -225,9 +226,11 @@ const hasMessenger = !!messengerChannel
                     type="button"
                     onClick={() => onEdit(product)}
                     disabled={isLoading}
-                    className="inline-flex items-center justify-center
-  p-2 text-slate-500 hover:text-slate-800
-  hover:bg-slate-100 rounded-lg transition-colors"
+            className="inline-flex items-center justify-center gap-2
+w-full px-3 py-2.5 text-xs font-semibold
+text-slate-600 bg-slate-50 border border-slate-200 cursor-pointer
+hover:bg-slate-100 hover:text-slate-900
+rounded-lg transition-all duration-200"
                   >
                     <Edit3 className="w-3.5 h-3.5 shrink-0" />
                     ویرایش
