@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints,model_validator 
 from typing import Annotated, List, Optional
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -35,9 +35,17 @@ class ProductResponse(ProductBase):
     title: str
     price: int
     stock: int
+    has_channel_error: bool = False
     created_at: datetime
     updated_at: datetime
     publications: Optional[List[ChannelPublicationResponse]] = None
+    @model_validator(mode="after")
+    def set_channel_error(self):
+        self.has_channel_error = any(
+            item.status == "failed" for item in (self.publications or [])
+        )
+        return self
+
 
 
 class ChannelBase(BaseModel):

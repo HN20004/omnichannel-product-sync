@@ -31,21 +31,29 @@ def publish_all_unpublished(
 
     channel_ids = [c.id for c in active_channels]
     published_count = 0
+    failed_count = 0
 
     for product in products:
-        already_synced = any(
-            p.status == "synced" for p in (product.publications or [])
-        )
-        if already_synced:
+        synced_ids = {
+            p.channel_id
+            for p in (product.publications or [])
+            if p.status == "synced"
+        }
+        pending_ids = [cid for cid in channel_ids if cid not in synced_ids]
+        if not pending_ids:
             continue
-
+        
         try:
-            publish_product_to_channels(db, product.id, channel_ids)
-            published_count += 1
-        except Exception:
-            continue  # اگر یکی خطا داد، بقیه را ادامه بده
+            results = publish_product_to_channels(db, product.id, pending_ids)
+            if any(item.status == "failed" for item in results):
+                failed_count += 1
+            else:
+                published_count += 1
+        except Exception as exc:
+            failed_count += 1
+            # می‌توانی بعداً لاگ کنی: print(exc)
 
-    return {"published_count": published_count}
+    return {"published_count": published_count, "failed_count": failed_count}
 
 @router.post(
     "/{product_id}/publish",
@@ -67,7 +75,21 @@ def publish_product(
         لیستی از نتایج انتشار به صورت ``ChannelPublicationResponse``.
     """
     try:
-        return publish_product_to_channels(db, product_id, payload.channel_ids)
+        results = publish_product_to_channels(db, product_id, payload.channel_ids)
+        failed = [item for item in results if item.status == "failed"]
+        if failed:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "انتشار در حداقل یک کانال ناموفق بود",
+                    "results": [
+                        ChannelPublicationResponse.model_validate(item).model_dump(mode="json")
+                        for item in results
+                    ],
+                },
+            )
+        return results
+        
     except ValueError as exc:
         if str(exc) == "PRODUCT_NOT_FOUND":
             raise HTTPException(status_code=404, detail="Product not found")
@@ -80,7 +102,7 @@ def publish_product(
 )
 def sync_product(
     product_id: int,
-    channel_id: str,
+    channel_id: int,
     db: Session = Depends(get_db),
 ):
     """همگام‌سازی (sync) یک محصول در یک کانال خاص.
@@ -90,7 +112,17 @@ def sync_product(
     """
 
     try:
-        return sync_product_to_channel(db, product_id, channel_id)
+        result = sync_product_to_channel(db, product_id, channel_id)
+        if result.status == "failed":
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": result.last_error_message or "همگام‌سازی ناموفق بود",
+                    "result": ChannelPublicationResponse.model_validate(result).model_dump(mode="json"),
+                },
+            )
+        return result
+
     except ValueError as exc:
         msg = str(exc)
         if msg == "PRODUCT_NOT_FOUND":
