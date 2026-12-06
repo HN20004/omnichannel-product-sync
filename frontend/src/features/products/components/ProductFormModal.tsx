@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { X, PackagePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { createProduct } from '@/api/products'
-import type { CreateProductInput } from '@/api/products'
+import type { CreateProductInput } from '@/types/index'
 import { ProductForm } from './ProductForm'
 
 interface ProductFormModalProps {

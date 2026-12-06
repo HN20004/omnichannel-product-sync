@@ -66,8 +66,3 @@ export interface CreateProductInput {
   category?: string
   description?: string
 }
-
-export const createProduct = async (data: CreateProductInput) => {
-  const response = await apiClient.post('/products/', data)
-  return response.data
-}

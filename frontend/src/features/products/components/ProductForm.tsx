@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { CreateProductInput } from '@/api/products'
+import type { CreateProductInput } from '@/types/index'
 
 interface ProductFormProps {
   onSubmit: (data: CreateProductInput) => void

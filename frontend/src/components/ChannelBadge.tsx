@@ -1,8 +1,20 @@
 import { AlertCircle, CheckCircle2, Clock, Eye, RotateCw } from "lucide-react"
 import channelLogo from "@/assets/icons/channelIcon.png"
 import marketplaceLogo from "@/assets/icons/marketplace.png"
+import type { ChannelStatus } from '@/types'
 const ICON_SIZE = 'w-5 h-5'
 const BADGE_WIDTH = 'min-w-[100px]'
+
+  interface ChannelBadgeProps {
+    channelName: string
+    channelType: 'marketplace' | 'social' | string
+    status: ChannelStatus
+    onPreview?: () => void
+    onRetry?: () => void
+    onSync?: () => void
+    isRetrying?: boolean
+    isSyncing?: boolean
+  }
 
 export const ChannelBadge: React.FC<ChannelBadgeProps> = ({
   channelName,

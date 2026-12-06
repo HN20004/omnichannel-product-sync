@@ -15,7 +15,7 @@ import { CsvUploader } from '@/features/products/components/CsvUploader'
 import { PreviewModal } from '@/features/products/components/PreviewModal'
 import { ErrorModal } from '@/features/products/components/ErrorModal'
 import { Toaster, toast } from 'sonner'
-import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react'
+import { AlertTriangle, Clock } from 'lucide-react'
 import { Plus } from 'lucide-react'
 import { ProductFormModal } from '@/features/products/components/ProductFormModal'
 import { Settings2 } from 'lucide-react'
@@ -318,11 +318,6 @@ className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600
 
       </header>
 
-      {/* نمایش موفقیت بارگذاری CSV */}
-      {/* <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-sm font-medium hidden md:block">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>فایل با موفقیت بارگذاری و محصولات همگام شدند.</span>
-        </div> */}
       <div className="w-full">
         <CsvUploader onUploadSuccess={fetchProducts} />
       </div>

@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
+  zIndex?: number;
 }
 
 const maxWidthMap = {
@@ -22,6 +23,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   children,
   maxWidth = 'lg',
+  zIndex,
 }) => {
   // بستن با فشردن کلید Escape
   useEffect(() => {
@@ -53,6 +55,8 @@ export const Modal: React.FC<ModalProps> = ({
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      style={zIndex ? { zIndex } : undefined}
+
       onClick={onClose}
     >
       <div
